@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Invoice Template</title>
+  <style>
+    :root { --ink:#1f2937; --muted:#6b7280; --line:#e5e7eb; --accent:#0f766e; --bg:#f8fafc; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: Arial, Helvetica, sans-serif; color:var(--ink); background:var(--bg); }
+    .page { max-width: 900px; margin: 32px auto; background:#fff; padding: 40px; box-shadow: 0 8px 30px rgba(0,0,0,.06); }
+    .top { display:flex; justify-content:space-between; gap:24px; border-bottom:2px solid var(--line); padding-bottom:24px; }
+    h1 { margin:0; font-size:40px; letter-spacing:.04em; color:var(--accent); }
+    .muted { color:var(--muted); font-size:14px; line-height:1.5; }
+    .grid { display:grid; grid-template-columns:1fr 1fr; gap:24px; margin-top:24px; }
+    .card h3 { margin:0 0 8px; font-size:13px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); }
+    .card p { margin:0; line-height:1.6; }
+    table { width:100%; border-collapse:collapse; margin-top:32px; }
+    th, td { padding:12px 10px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
+    th { font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); background:#fcfcfd; }
+    td.num, th.num { text-align:right; }
+    .totals { width:320px; margin-left:auto; margin-top:24px; }
+    .totals .row { display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid var(--line); }
+    .totals .grand { font-size:20px; font-weight:700; color:var(--accent); border-bottom:none; padding-top:12px; }
+    .notes { margin-top:32px; display:grid; grid-template-columns:1fr 1fr; gap:24px; }
+    .box { background:#fcfcfd; border:1px solid var(--line); padding:16px; min-height:110px; }
+    .box h3 { margin:0 0 8px; font-size:13px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); }
+    .footer { margin-top:32px; padding-top:16px; border-top:1px solid var(--line); font-size:13px; color:var(--muted); }
+    .editable { outline: none; }
+    .toolbar { max-width:900px; margin:20px auto 0; display:flex; gap:10px; justify-content:flex-end; }
+    .toolbar button { background:var(--accent); color:#fff; border:none; padding:10px 14px; border-radius:6px; cursor:pointer; font-size:14px; }
+    .toolbar .secondary { background:#334155; }
+    @media print { .toolbar { display:none; } body { background:#fff; } .page { box-shadow:none; margin:0; max-width:none; } }
+    @media (max-width:700px) { .page { padding:20px; margin:0; } .top,.grid,.notes { grid-template-columns:1fr; display:grid; } .totals { width:100%; } }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <button class="secondary" onclick="addRow()">Add Line Item</button>
+    <button onclick="window.print()">Print / Save as PDF</button>
+  </div>
+  <div class="page">
+    <div class="top">
+      <div>
+        <h1>INVOICE</h1>
+        <p class="muted" contenteditable="true">Your Business Name<br>123 Street Name, City, State ZIP<br>email@example.com | (000) 000-0000<br>Website.com</p>
+      </div>
+      <div style="text-align:right;">
+        <p class="muted"><strong>Invoice #</strong><br><span contenteditable="true">INV-001</span></p>
+        <p class="muted"><strong>Issue Date</strong><br><span contenteditable="true">2026-01-01</span></p>
+        <p class="muted"><strong>Due Date</strong><br><span contenteditable="true">2026-01-15</span></p>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h3>Bill To</h3>
+        <p contenteditable="true">Client Name<br>Client Company<br>Client Address<br>client@email.com</p>
+      </div>
+      <div class="card">
+        <h3>Project / Reference</h3>
+        <p contenteditable="true">Project Name<br>Purchase Order / Reference<br>Payment Terms: Net 15</p>
+      </div>
+    </div>
+
+    <table id="items">
+      <thead>
+        <tr>
+          <th>Description</th>
+          <th class="num">Qty</th>
+          <th class="num">Rate</th>
+          <th class="num">Amount</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td contenteditable="true">Service or product description</td>
+          <td class="num" contenteditable="true" oninput="recalc()">1</td>
+          <td class="num" contenteditable="true" oninput="recalc()">500.00</td>
+          <td class="num amount">500.00</td>
+        </tr>
+        <tr>
+          <td contenteditable="true">Additional service or product</td>
+          <td class="num" contenteditable="true" oninput="recalc()">2</td>
+          <td class="num" contenteditable="true" oninput="recalc()">150.00</td>
+          <td class="num amount">300.00</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="totals">
+      <div class="row"><span>Subtotal</span><span id="subtotal">$800.00</span></div>
+      <div class="row"><span>Tax (<span contenteditable="true" id="taxRate" oninput="recalc()">0</span>%)</span><span id="tax">$0.00</span></div>
+      <div class="row"><span>Discount</span><span>$<span contenteditable="true" id="discount" oninput="recalc()">0.00</span></span></div>
+      <div class="row grand"><span>Total Due</span><span id="total">$800.00</span></div>
+    </div>
+
+    <div class="notes">
+      <div class="box">
+        <h3>Payment Instructions</h3>
+        <p contenteditable="true" class="muted">Bank: Your Bank Name<br>Account Name: Your Name<br>Account / IBAN: XXXX<br>SWIFT / Routing: XXXX<br>Or: PayPal / Stripe link</p>
+      </div>
+      <div class="box">
+        <h3>Notes / Terms</h3>
+        <p contenteditable="true" class="muted">Thank you for your business. Please include the invoice number in your payment reference. Late payments may be subject to a fee as agreed in the contract.</p>
+      </div>
+    </div>
+
+    <div class="footer" contenteditable="true">This invoice was generated from a customizable template. Replace all placeholder text before sending.</div>
+  </div>
+
+  <script>
+    function parseNum(v) {
+      const n = parseFloat(String(v).replace(/[^0-9.-]/g, ''));
+      return isFinite(n) ? n : 0;
+    }
+    function money(n) { return '$' + n.toFixed(2); }
+    function recalc() {
+      let subtotal = 0;
+      document.querySelectorAll('#items tbody tr').forEach(row => {
+        const cells = row.querySelectorAll('td');
+        const qty = parseNum(cells[1].innerText);
+        const rate = parseNum(cells[2].innerText);
+        const amt = qty * rate;
+        cells[3].innerText = amt.toFixed(2);
+        subtotal += amt;
+      });
+      const taxRate = parseNum(document.getElementById('taxRate').innerText);
+      const discount = parseNum(document.getElementById('discount').innerText);
+      const tax = subtotal * (taxRate / 100);
+      const total = subtotal + tax - discount;
+      document.getElementById('subtotal').innerText = money(subtotal);
+      document.getElementById('tax').innerText = money(tax);
+      document.getElementById('total').innerText = money(total);
+    }
+    function addRow() {
+      const tr = document.createElement('tr');
+      tr.innerHTML = '<td contenteditable="true">New item description</td><td class="num" contenteditable="true" oninput="recalc()">1</td><td class="num" contenteditable="true" oninput="recalc()">0.00</td><td class="num amount">0.00</td>';
+      document.querySelector('#items tbody').appendChild(tr);
+      recalc();
+    }
+    recalc();
+  </script>
+</body>
+</html>
